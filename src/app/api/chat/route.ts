@@ -110,7 +110,7 @@ Your goal is twofold:
     let response;
     try {
       response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.1-flash-lite",
         contents,
         config: {
           systemInstruction: systemPrompt,

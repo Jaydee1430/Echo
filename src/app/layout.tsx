@@ -18,6 +18,10 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
     title: "Echo",
   },
+  icons: {
+    icon: "/echo-logo.png",
+    apple: "/echo-logo.png",
+  },
 };
 
 export const viewport: Viewport = {
