@@ -38,7 +38,7 @@ export function AuthModal({ isOpen, initialMode = "signup", onClose }: AuthModal
     } else if (err.code === "auth/weak-password") {
       setError("Password should be at least 6 characters.");
     } else {
-      setError("An unexpected error occurred. Please try again.");
+      setError(err.message || "An unexpected error occurred. Please try again.");
     }
   };
 
