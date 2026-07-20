@@ -1,0 +1,145 @@
+import { GoogleGenAI, Type } from "@google/genai";
+import { NextResponse } from "next/server";
+
+// We use the new official Google Gen AI SDK
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+// Defining the strict JSON schema that Gemini must adhere to
+const feedbackSchema = {
+  type: Type.OBJECT,
+  properties: {
+    aiResponse: {
+      type: Type.STRING,
+      description: "A natural, conversational response to the user's latest message. Keep it friendly and concise to keep the conversation flowing."
+    },
+    feedback: {
+      type: Type.OBJECT,
+      properties: {
+        grammarCorrections: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              mistake: { type: Type.STRING, description: "The exact phrase where the user made a grammar error." },
+              correction: { type: Type.STRING, description: "The corrected phrase." },
+              explanation: { type: Type.STRING, description: "A brief, 1-sentence explanation of why it was wrong." }
+            },
+            required: ["mistake", "correction", "explanation"]
+          },
+          description: "An array of specific grammar mistakes the user made in their current turn. If none, return an empty array."
+        },
+        improvedVersion: {
+          type: Type.STRING,
+          description: "A complete rewrite of the user's turn to sound more native, fluent, and natural."
+        },
+        vocabulary: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              word: { type: Type.STRING },
+              meaning: { type: Type.STRING }
+            },
+            required: ["word", "meaning"]
+          },
+          description: "1-2 suggested advanced vocabulary words or idioms that the user could have used instead."
+        },
+        focusArea: {
+          type: Type.STRING,
+          description: "A 1-sentence summary of what the user should focus on improving (e.g. 'Try to use more past tense verbs')."
+        },
+        scores: {
+          type: Type.OBJECT,
+          properties: {
+            grammar: { type: Type.NUMBER, description: "A score from 1 to 10 for grammar accuracy." },
+            fluency: { type: Type.NUMBER, description: "A score from 1 to 10 for fluency and natural expression." }
+          },
+          required: ["grammar", "fluency"]
+        }
+      },
+      required: ["grammarCorrections", "improvedVersion", "vocabulary", "focusArea", "scores"]
+    }
+  },
+  required: ["aiResponse", "feedback"]
+};
+import rateLimit from "@/lib/rate-limit";
+
+const limiter = rateLimit({
+  interval: 24 * 60 * 60 * 1000, // 24 hours
+  uniqueTokenPerInterval: 500, // Max 500 active tokens
+});
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const { transcript, mode, jobRole, history = [], userId } = body;
+
+    // Rate limiting (10 total requests per day per user/IP)
+    const token = userId || req.headers.get("x-forwarded-for") || "anonymous";
+    try {
+      await limiter.check(10, token); // Max 10 requests per day
+    } catch {
+      return NextResponse.json({ error: "Daily limit reached. You can only send 10 messages per day on the free tier." }, { status: 429 });
+    }
+
+    if (!transcript) {
+      return NextResponse.json({ error: "Missing transcript" }, { status: 400 });
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+      return NextResponse.json({ error: "Missing GEMINI_API_KEY in environment variables." }, { status: 500 });
+    }
+
+    const systemPrompt = `You are Echo, an expert English speaking coach.
+The user is practicing in mode: ${mode}.
+${mode === "Job Interview" && jobRole ? `The user is interviewing for the role of: ${jobRole}. You are the hiring manager/interviewer. Ask relevant, challenging interview questions one by one based on their answers.` : `You are having a casual conversation with the user. Keep the conversation engaging by asking natural follow-up questions about the topic.`}
+
+Your goal is twofold:
+1. Respond naturally to their latest message to keep the conversation going. Act as the conversation partner.
+2. Analyze their latest message for grammar, fluency, and vocabulary, and provide structured feedback.`;
+
+    // Construct conversation history for Gemini
+    const contents = history.map((msg: any) => ({
+      role: msg.role === "user" ? "user" : "model",
+      parts: [{ text: msg.text }]
+    }));
+    
+    // Append the current turn
+    contents.push({ role: "user", parts: [{ text: transcript }] });
+
+    let response;
+    try {
+      response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents,
+        config: {
+          systemInstruction: systemPrompt,
+          responseMimeType: "application/json",
+          responseSchema: feedbackSchema,
+          temperature: 0.7,
+        }
+      });
+    } catch (apiError: any) {
+      // If the primary model hits a quota limit or fails, fallback to Lite
+      console.warn("Primary model failed, falling back to gemini-2.5-flash-lite:", apiError);
+      response = await ai.models.generateContent({
+        model: "gemini-2.5-flash-lite",
+        contents,
+        config: {
+          systemInstruction: systemPrompt,
+          responseMimeType: "application/json",
+          responseSchema: feedbackSchema,
+          temperature: 0.7,
+        }
+      });
+    }
+
+    const jsonText = response.text;
+    const data = JSON.parse(jsonText || "{}");
+
+    return NextResponse.json(data);
+  } catch (error: any) {
+    console.error("Gemini API Error:", error);
+    return NextResponse.json({ error: error.message || "Failed to generate AI response" }, { status: 500 });
+  }
+}
