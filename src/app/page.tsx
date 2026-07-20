@@ -31,7 +31,7 @@ export default function Home() {
     <div className="relative min-h-screen flex flex-col justify-between overflow-hidden">
       
       {/* Interactive Ferrofluid Background */}
-      <div className="fixed inset-0 z-0 pointer-events-auto">
+      <div className="fixed top-0 left-0 w-full h-screen z-0 pointer-events-auto">
         <Ferrofluid
           colors={["#ffffff", "#7C3AED", "#7C3AED"]}
           speed={0.2}
