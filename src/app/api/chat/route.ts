@@ -64,9 +64,14 @@ const feedbackSchema = {
 };
 import rateLimit from "@/lib/rate-limit";
 
-const limiter = rateLimit({
+const dailyLimiter = rateLimit({
   interval: 24 * 60 * 60 * 1000, // 24 hours
-  uniqueTokenPerInterval: 500, // Max 500 active tokens
+  uniqueTokenPerInterval: 500,
+});
+
+const shortLimiter = rateLimit({
+  interval: 5 * 60 * 1000, // 5 minutes
+  uniqueTokenPerInterval: 500,
 });
 
 export async function POST(req: Request) {
@@ -74,12 +79,19 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { transcript, mode, jobRole, history = [], userId } = body;
 
-    // Rate limiting (10 total requests per day per user/IP)
+    // Rate limiting
     const token = userId || req.headers.get("x-forwarded-for") || "anonymous";
+    
     try {
-      await limiter.check(10, token); // Max 10 requests per day
+      await dailyLimiter.check(30, token); // Max 30 requests per day
     } catch {
-      return NextResponse.json({ error: "Daily limit reached. You can only send 10 messages per day on the free tier." }, { status: 429 });
+      return NextResponse.json({ error: "Daily limit reached. You can only send 30 messages per day on the free tier." }, { status: 429 });
+    }
+
+    try {
+      await shortLimiter.check(10, token); // Max 10 requests per 5 minutes
+    } catch {
+      return NextResponse.json({ error: "You are sending messages too fast. Please wait a few minutes before continuing." }, { status: 429 });
     }
 
     if (!transcript) {

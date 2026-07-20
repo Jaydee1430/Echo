@@ -134,10 +134,12 @@ export default function PracticePage() {
       });
 
       if (!res.ok) {
-        if (res.status === 429) {
-          throw new Error("Daily limit reached. You can only send 10 messages per day on the free tier.");
-        }
-        throw new Error("Failed to get response from AI");
+        let errorMessage = "Failed to get response from AI";
+        try {
+          const errData = await res.json();
+          if (errData.error) errorMessage = errData.error;
+        } catch (e) {}
+        throw new Error(errorMessage);
       }
 
       const data = await res.json();

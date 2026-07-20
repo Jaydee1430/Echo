@@ -10,6 +10,8 @@ export default function HistoryPage() {
   const [sessions, setSessions] = useState<SessionData[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+
   useEffect(() => {
     if (user) {
       getUserSessions(user.uid).then(data => {
@@ -32,50 +34,79 @@ export default function HistoryPage() {
       </div>
 
       <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-2 sm:p-6 shadow-sm">
-        <div className="space-y-3">
+        <div className="space-y-4">
           {loading ? (
             <p className="p-4 text-slate-500 text-center">Loading sessions...</p>
           ) : sessions.length === 0 ? (
             <p className="p-4 text-slate-500 text-center">No practice sessions found. Time to start speaking!</p>
           ) : (
-            sessions.map((session, i) => (
-            <div 
-              key={session.id || i} 
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border border-transparent hover:border-slate-800 hover:bg-slate-900/40 transition-all cursor-pointer group"
-            >
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${session.mode === "Job Interview" ? "bg-purple-500/10" : "bg-green-500/10"}`}>
-                  {session.mode === "Job Interview" ? <Briefcase className={`w-6 h-6 text-purple-500`} /> : <MessageSquare className={`w-6 h-6 text-green-500`} />}
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-200 group-hover:text-purple-400 transition-colors">
-                    {session.mode}
-                  </h3>
-                  {session.jobRole && <p className="text-xs text-purple-400 font-medium mb-1">Role: {session.jobRole}</p>}
-                  <div className="flex items-center gap-3 text-xs text-slate-500">
-                    <span>{session.createdAt?.toLocaleDateString()} at {session.createdAt?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                    <span className="w-1 h-1 rounded-full bg-slate-700"></span>
-                    <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {session.durationMins} min</span>
-                  </div>
-                </div>
-              </div>
+            sessions.map((session, i) => {
+              const isExpanded = expandedSessionId === (session.id || String(i));
+              return (
+                <div key={session.id || i} className="flex flex-col rounded-2xl border border-slate-800/60 bg-[#121626]/50 overflow-hidden">
+                  {/* Session Header Card */}
+                  <div 
+                    onClick={() => setExpandedSessionId(isExpanded ? null : (session.id || String(i)))}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 hover:bg-slate-900/60 transition-all cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${session.mode === "Job Interview" ? "bg-purple-500/10" : "bg-green-500/10"}`}>
+                        {session.mode === "Job Interview" ? <Briefcase className={`w-6 h-6 text-purple-500`} /> : <MessageSquare className={`w-6 h-6 text-green-500`} />}
+                      </div>
+                      <div>
+                        <h3 className="text-base font-bold text-slate-200 group-hover:text-purple-400 transition-colors">
+                          {session.mode}
+                        </h3>
+                        {session.jobRole && <p className="text-xs text-purple-400 font-medium mb-1">Role: {session.jobRole}</p>}
+                        <div className="flex items-center gap-3 text-xs text-slate-500">
+                          <span>{session.createdAt?.toLocaleDateString()} at {session.createdAt?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span className="w-1 h-1 rounded-full bg-slate-700"></span>
+                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {session.durationMins} min</span>
+                        </div>
+                      </div>
+                    </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pl-16 sm:pl-0">
-                <div className="flex items-center gap-6">
-                  <div className="text-center">
-                    <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Grammar</p>
-                    <p className="text-sm font-bold text-slate-200">{session.avgGrammar.toFixed(1)} <span className="text-xs text-slate-600 font-normal">/ 10</span></p>
+                    <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pl-16 sm:pl-0">
+                      <div className="flex items-center gap-6">
+                        <div className="text-center">
+                          <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Grammar</p>
+                          <p className="text-sm font-bold text-slate-200">{session.avgGrammar.toFixed(1)} <span className="text-xs text-slate-600 font-normal">/ 10</span></p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Fluency</p>
+                          <p className="text-sm font-bold text-slate-200">{session.avgFluency.toFixed(1)} <span className="text-xs text-slate-600 font-normal">/ 10</span></p>
+                        </div>
+                      </div>
+                      
+                      <ChevronRight className={`w-5 h-5 text-slate-600 group-hover:text-purple-500 transition-transform ${isExpanded ? "rotate-90 text-purple-500" : ""}`} />
+                    </div>
                   </div>
-                  <div className="text-center">
-                    <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Fluency</p>
-                    <p className="text-sm font-bold text-slate-200">{session.avgFluency.toFixed(1)} <span className="text-xs text-slate-600 font-normal">/ 10</span></p>
-                  </div>
+
+                  {/* Expanded Transcript */}
+                  {isExpanded && (
+                    <div className="p-4 border-t border-slate-800/60 bg-[#0A0B14] max-h-96 overflow-y-auto space-y-4">
+                      {session.messages?.map((msg, idx) => (
+                        <div key={idx} className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}>
+                          <div 
+                            className={`max-w-[85%] sm:max-w-[75%] p-3 rounded-2xl ${
+                              msg.role === "user" 
+                                ? "bg-purple-600 text-white rounded-br-sm shadow-md" 
+                                : "bg-slate-800 text-slate-200 rounded-bl-sm border border-slate-700"
+                            }`}
+                          >
+                            <p className="text-sm leading-relaxed">{msg.text}</p>
+                          </div>
+                        </div>
+                      ))}
+                      {!session.messages?.length && (
+                        <p className="text-sm text-slate-500 text-center py-4">No transcript available for this session.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
-                
-                <ChevronRight className="w-5 h-5 text-slate-600 group-hover:text-purple-500 transition-colors" />
-              </div>
-            </div>
-          )))}
+              );
+            })
+          )}
         </div>
         
         <div className="mt-6 pt-6 border-t border-slate-800/60 flex justify-center">
