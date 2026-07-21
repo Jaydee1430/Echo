@@ -29,8 +29,13 @@ export default function SettingsPage() {
     
     if (user) {
       setIsSaving(true);
-      await saveUserSettings(user.uid, newSettings);
-      setIsSaving(false);
+      try {
+        await saveUserSettings(user.uid, newSettings);
+      } catch (err) {
+        console.error("Failed to save settings:", err);
+      } finally {
+        setIsSaving(false);
+      }
     }
   };
 

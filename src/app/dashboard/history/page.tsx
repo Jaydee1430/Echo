@@ -59,9 +59,15 @@ export default function HistoryPage() {
                         </h3>
                         {session.jobRole && <p className="text-xs text-purple-400 font-medium mb-1">Role: {session.jobRole}</p>}
                         <div className="flex items-center gap-3 text-xs text-slate-500">
-                          <span>{session.createdAt?.toLocaleDateString()} at {session.createdAt?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span>
+                            {(() => {
+                              if (!session.createdAt) return "Unknown Date";
+                              const d = session.createdAt instanceof Date ? session.createdAt : new Date(session.createdAt);
+                              return isNaN(d.getTime()) ? "Unknown Date" : `${d.toLocaleDateString()} at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+                            })()}
+                          </span>
                           <span className="w-1 h-1 rounded-full bg-slate-700"></span>
-                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {session.durationMins} min</span>
+                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {session.durationMins || 0} min</span>
                         </div>
                       </div>
                     </div>
@@ -70,11 +76,11 @@ export default function HistoryPage() {
                       <div className="flex items-center gap-6">
                         <div className="text-center">
                           <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Grammar</p>
-                          <p className="text-sm font-bold text-slate-200">{session.avgGrammar.toFixed(1)} <span className="text-xs text-slate-600 font-normal">/ 10</span></p>
+                          <p className="text-sm font-bold text-slate-200">{(session.avgGrammar ?? 0).toFixed(1)} <span className="text-xs text-slate-600 font-normal">/ 10</span></p>
                         </div>
                         <div className="text-center">
                           <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Fluency</p>
-                          <p className="text-sm font-bold text-slate-200">{session.avgFluency.toFixed(1)} <span className="text-xs text-slate-600 font-normal">/ 10</span></p>
+                          <p className="text-sm font-bold text-slate-200">{(session.avgFluency ?? 0).toFixed(1)} <span className="text-xs text-slate-600 font-normal">/ 10</span></p>
                         </div>
                       </div>
                       

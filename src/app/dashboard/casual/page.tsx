@@ -68,10 +68,10 @@ export default function CasualPage() {
   };
 
   useEffect(() => {
-    if (scrollRef.current) {
+    if (isStarted && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, transcript]);
+  }, [messages, transcript, isStarted]);
 
   const handleStart = () => {
     let usedTopics: string[] = [];

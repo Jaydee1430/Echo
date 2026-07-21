@@ -13,8 +13,11 @@ export default function FeedbackPage() {
   useEffect(() => {
     if (user) {
       getUserSessions(user.uid).then(data => {
-        // Reverse so chronological for the chart (oldest first)
-        setSessions(data.reverse());
+        // Reverse copy so chronological for the chart (oldest first)
+        setSessions([...data].reverse());
+        setLoading(false);
+      }).catch(err => {
+        console.error("Feedback page data load error:", err);
         setLoading(false);
       });
     }
@@ -25,8 +28,10 @@ export default function FeedbackPage() {
   
   const growth = useMemo(() => {
     if (sessions.length < 2) return "+0.0";
-    const oldest = (sessions[0].avgGrammar + sessions[0].avgFluency) / 2;
-    const newest = (sessions[sessions.length - 1].avgGrammar + sessions[sessions.length - 1].avgFluency) / 2;
+    const first = sessions[0];
+    const last = sessions[sessions.length - 1];
+    const oldest = ((first.avgGrammar || 0) + (first.avgFluency || 0)) / 2;
+    const newest = ((last.avgGrammar || 0) + (last.avgFluency || 0)) / 2;
     const diff = newest - oldest;
     return diff >= 0 ? `+${diff.toFixed(1)}` : diff.toFixed(1);
   }, [sessions]);

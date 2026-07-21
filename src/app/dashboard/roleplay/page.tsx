@@ -70,10 +70,10 @@ export default function RoleplayPage() {
   };
 
   useEffect(() => {
-    if (scrollRef.current) {
+    if (isStarted && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, transcript]);
+  }, [messages, transcript, isStarted]);
 
   const handleStart = (scenario: RolePlayScenario) => {
     setSelectedScenario(scenario);

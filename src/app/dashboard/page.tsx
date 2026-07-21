@@ -34,6 +34,9 @@ export default function DashboardPage() {
         setSessions(sessionsData);
         setProfile(profileData);
         setLoading(false);
+      }).catch(err => {
+        console.error("Dashboard data load error:", err);
+        setLoading(false);
       });
     }
   }, [user]);
@@ -43,7 +46,11 @@ export default function DashboardPage() {
   // Calculate metrics
   const today = new Date();
   const practiceToday = sessions
-    .filter(s => s.createdAt && s.createdAt.toDateString() === today.toDateString())
+    .filter(s => {
+      if (!s.createdAt) return false;
+      const d = s.createdAt instanceof Date ? s.createdAt : new Date(s.createdAt);
+      return !isNaN(d.getTime()) && d.toDateString() === today.toDateString();
+    })
     .reduce((sum, s) => sum + (s.durationMins || 0), 0);
 
   let totalGrammar = 0;
@@ -51,7 +58,7 @@ export default function DashboardPage() {
   let sessionsWithScores = 0;
 
   sessions.forEach(s => {
-    if (s.avgGrammar > 0 && s.avgFluency > 0) {
+    if ((s.avgGrammar || 0) > 0 && (s.avgFluency || 0) > 0) {
       totalGrammar += s.avgGrammar;
       totalFluency += s.avgFluency;
       sessionsWithScores++;

@@ -33,9 +33,15 @@ export default function ProfilePage() {
   const handleSave = async () => {
     if (!user) return;
     setIsSaving(true);
-    await saveUserProfile(user.uid, profile);
-    setIsSaving(false);
-    alert("Profile saved successfully!");
+    try {
+      await saveUserProfile(user.uid, profile);
+      alert("Profile saved successfully!");
+    } catch (err) {
+      console.error("Failed to save profile:", err);
+      alert("Failed to save profile. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (!user) return null;

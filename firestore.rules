@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Sessions Collection
+    match /sessions/{sessionId} {
+      // Must be logged in, and must create session with your own userId
+      allow create: if request.auth != null 
+                    && request.resource.data.userId == request.auth.uid;
+
+      // Can read, update, or delete only if the existing session belongs to you,
+      // and update cannot transfer ownership to another user.
+      allow read, delete: if request.auth != null 
+                          && resource.data.userId == request.auth.uid;
+                          
+      allow update: if request.auth != null 
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Users Collection (Document ID is the user's Auth UID)
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Profiles Collection (Document ID is the user's Auth UID)
+    match /profiles/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Settings Collection (Document ID is the user's Auth UID)
+    match /settings/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

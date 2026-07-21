@@ -68,10 +68,10 @@ export default function InterviewPage() {
   };
 
   useEffect(() => {
-    if (scrollRef.current) {
+    if (isStarted && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, transcript]);
+  }, [messages, transcript, isStarted]);
 
   const handleStart = () => {
     if (!jobRole.trim()) return;

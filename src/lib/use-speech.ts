@@ -60,29 +60,40 @@ export function useSpeech() {
       };
 
       setRecognition(recog);
+
+      return () => {
+        try {
+          recog.onresult = null;
+          recog.onerror = null;
+          recog.onend = null;
+          recog.abort();
+        } catch (e) {}
+      };
     }
   }, []);
 
   const startListening = useCallback(() => {
-    if (recognition) {
+    if (recognition && !isListening) {
       setFinalTranscript("");
       setInterimTranscript("");
       setError(null);
       try {
         recognition.start();
         setIsListening(true);
-      } catch (err) {
-        console.error(err);
+      } catch (err: any) {
+        console.error("Speech recognition start error:", err);
       }
     }
-  }, [recognition]);
+  }, [recognition, isListening]);
 
   const stopListening = useCallback(() => {
-    if (recognition) {
-      recognition.stop();
+    if (recognition && isListening) {
+      try {
+        recognition.stop();
+      } catch (e) {}
       setIsListening(false);
     }
-  }, [recognition]);
+  }, [recognition, isListening]);
 
   return {
     isListening,

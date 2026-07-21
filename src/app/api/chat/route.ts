@@ -77,7 +77,7 @@ const shortLimiter = rateLimit({
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { transcript, mode, jobRole, scenario, history = [], userId } = body;
+    const { transcript, mode, jobRole, scenario, history = [], userId, cefrLevel: clientCefrLevel } = body;
 
     // Rate limiting
     const token = userId || req.headers.get("x-forwarded-for") || "anonymous";
@@ -102,18 +102,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing GEMINI_API_KEY in environment variables." }, { status: 500 });
     }
 
-    let cefrPrompt = "";
-    if (userId) {
-      const { getUserProfile } = await import("@/lib/db");
-      const profile = await getUserProfile(userId);
-      if (profile?.cefrLevel) {
-        if (profile.cefrLevel.includes("Beginner")) {
-           cefrPrompt = "\nIMPORTANT: The user is a Beginner (A1/A2) in English. Use very simple vocabulary, short and clear sentences, and avoid complex idioms.";
-        } else if (profile.cefrLevel.includes("Intermediate")) {
-           cefrPrompt = "\nIMPORTANT: The user is Intermediate (B1/B2) in English. Use everyday conversational English, moderate vocabulary, but keep it natural.";
-        } else if (profile.cefrLevel.includes("Advanced")) {
-           cefrPrompt = "\nIMPORTANT: The user is Advanced (C1/C2) in English. Speak completely naturally as you would with a native speaker. Use complex idioms, phrasal verbs, and sophisticated vocabulary.";
+    let cefrLevel = clientCefrLevel;
+    if (!cefrLevel && userId) {
+      try {
+        const { getUserProfile } = await import("@/lib/db");
+        const profile = await getUserProfile(userId);
+        if (profile?.cefrLevel) {
+          cefrLevel = profile.cefrLevel;
         }
+      } catch (e) {
+        console.warn("Skipping server profile lookup due to client SDK permission boundary:", e);
+      }
+    }
+
+    let cefrPrompt = "";
+    if (cefrLevel) {
+      if (cefrLevel.includes("Beginner")) {
+         cefrPrompt = "\nIMPORTANT: The user is a Beginner (A1/A2) in English. Use very simple vocabulary, short and clear sentences, and avoid complex idioms.";
+      } else if (cefrLevel.includes("Intermediate")) {
+         cefrPrompt = "\nIMPORTANT: The user is Intermediate (B1/B2) in English. Use everyday conversational English, moderate vocabulary, but keep it natural.";
+      } else if (cefrLevel.includes("Advanced")) {
+         cefrPrompt = "\nIMPORTANT: The user is Advanced (C1/C2) in English. Speak completely naturally as you would with a native speaker. Use complex idioms, phrasal verbs, and sophisticated vocabulary.";
       }
     }
 

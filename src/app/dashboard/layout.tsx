@@ -38,13 +38,18 @@ export default function DashboardLayout({
     if (!loading && !user) {
       router.push("/");
     } else if (user) {
-      getUserProfile(user.uid).then(profile => {
-        if (!profile?.cefrLevel && pathname !== "/dashboard/placement") {
-          router.push("/dashboard/placement");
-        } else {
+      getUserProfile(user.uid)
+        .then(profile => {
+          if (!profile?.cefrLevel && pathname !== "/dashboard/placement") {
+            router.push("/dashboard/placement");
+          } else {
+            setCheckingProfile(false);
+          }
+        })
+        .catch(err => {
+          console.error("Failed to fetch user profile in layout:", err);
           setCheckingProfile(false);
-        }
-      });
+        });
     }
   }, [user, loading, router, pathname]);
 
