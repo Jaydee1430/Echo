@@ -26,7 +26,6 @@ Echo is a modern AI-powered web application designed to help users improve their
 
 - Students and Professionals
 - Job seekers preparing for interviews
-- IELTS/TOEFL learners
 - Anyone wanting to build confidence in their spoken English
 
 ## 🚀 Getting Started
