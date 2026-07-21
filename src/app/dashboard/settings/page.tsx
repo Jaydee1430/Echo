@@ -37,8 +37,8 @@ export default function SettingsPage() {
   if (!user) return null;
 
   return (
-    <div className="animate-fade-in text-slate-100 max-w-4xl mx-auto">
-      <div className="mb-8">
+    <div className="text-slate-100 max-w-4xl mx-auto">
+      <div className="mb-8 animate-fade-in-up opacity-0 [animation-delay:150ms]">
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
           <Settings className="w-8 h-8 text-purple-500" />
           Settings
@@ -49,7 +49,7 @@ export default function SettingsPage() {
       <div className="space-y-8">
         
         {/* Appearance */}
-        <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-8">
+        <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-8 animate-fade-in-up opacity-0 [animation-delay:300ms]">
           <div className="flex justify-between items-center mb-6 border-b border-slate-800/60 pb-4">
             <h3 className="text-lg font-bold flex items-center gap-2">
               <Moon className="w-5 h-5 text-blue-400" /> Appearance
@@ -70,7 +70,7 @@ export default function SettingsPage() {
         </div>
 
         {/* AI & Voice */}
-        <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-8">
+        <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-8 animate-fade-in-up opacity-0 [animation-delay:450ms]">
           <h3 className="text-lg font-bold mb-6 border-b border-slate-800/60 pb-4 flex items-center gap-2">
             <Mic className="w-5 h-5 text-green-400" /> AI Coach Preferences
           </h3>
@@ -113,7 +113,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Danger Zone */}
-        <div className="bg-[#0A0B14] border border-rose-900/30 rounded-3xl p-8">
+        <div className="bg-[#0A0B14] border border-rose-900/30 rounded-3xl p-8 animate-fade-in-up opacity-0 [animation-delay:600ms]">
           <h3 className="text-lg font-bold mb-6 border-b border-rose-900/30 pb-4 flex items-center gap-2 text-rose-500">
             <ShieldAlert className="w-5 h-5" /> Danger Zone
           </h3>

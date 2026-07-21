@@ -21,20 +21,7 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
         </a>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-purple-950/80 dark:text-purple-100/80">
-          <a
-            href="#modes"
-            className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1"
-          >
-            Practice Modes
-            <ChevronDown className="w-3.5 h-3.5 opacity-60" />
-          </a>
-          <a
-            href="#feedback"
-            className="hover:text-purple-600 dark:hover:text-purple-300 transition-colors flex items-center gap-1"
-          >
-            AI Feedback
-            <ChevronDown className="w-3.5 h-3.5 opacity-60" />
-          </a>
+          {/* Nav links removed as requested */}
         </nav>
 
         <div className="flex items-center gap-3">

@@ -77,7 +77,7 @@ const shortLimiter = rateLimit({
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { transcript, mode, jobRole, history = [], userId } = body;
+    const { transcript, mode, jobRole, scenario, history = [], userId } = body;
 
     // Rate limiting
     const token = userId || req.headers.get("x-forwarded-for") || "anonymous";
@@ -102,9 +102,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing GEMINI_API_KEY in environment variables." }, { status: 500 });
     }
 
-    const systemPrompt = `You are Echo, an expert English speaking coach.
+    let cefrPrompt = "";
+    if (userId) {
+      const { getUserProfile } = await import("@/lib/db");
+      const profile = await getUserProfile(userId);
+      if (profile?.cefrLevel) {
+        if (profile.cefrLevel.includes("Beginner")) {
+           cefrPrompt = "\nIMPORTANT: The user is a Beginner (A1/A2) in English. Use very simple vocabulary, short and clear sentences, and avoid complex idioms.";
+        } else if (profile.cefrLevel.includes("Intermediate")) {
+           cefrPrompt = "\nIMPORTANT: The user is Intermediate (B1/B2) in English. Use everyday conversational English, moderate vocabulary, but keep it natural.";
+        } else if (profile.cefrLevel.includes("Advanced")) {
+           cefrPrompt = "\nIMPORTANT: The user is Advanced (C1/C2) in English. Speak completely naturally as you would with a native speaker. Use complex idioms, phrasal verbs, and sophisticated vocabulary.";
+        }
+      }
+    }
+
+const systemPrompt = `You are Echo, an expert English speaking coach.
 The user is practicing in mode: ${mode}.
-${mode === "Job Interview" && jobRole 
+${cefrPrompt}
+${mode === "Role Play" && scenario
+  ? `The user wants to roleplay the following scenario: "${scenario}". You must stay strictly in character and act out this scenario with the user. Keep your responses natural and engaging.`
+  : mode === "Job Interview" && jobRole 
   ? `The user is interviewing for the role of: ${jobRole}. You are the hiring manager/interviewer. Ask relevant, challenging interview questions one by one based on their answers.` 
   : `You are having a casual conversation with the user. DO NOT just ask basic preference questions. Instead, steer the conversation to be highly engaging, thought-provoking, and dynamic. 
 You should frequently introduce topics such as:
@@ -112,6 +130,7 @@ You should frequently introduce topics such as:
 - Opinions & Debates (e.g., Remote work vs office, impact of social media, school uniforms)
 - Problem Solving & Hypotheticals (e.g., Winning $1 million, surviving on a deserted island, starting a business)
 Ask open-ended questions that force the user to express opinions, support them with reasons, and build spontaneity.`}
+
 
 Your goal is twofold:
 1. Respond naturally to their latest message to keep the conversation going. Act as the conversation partner.

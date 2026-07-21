@@ -4,10 +4,13 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { getUserProfile } from "@/lib/db";
 import { Logo } from "@/app/components/logo";
 import { 
   LayoutDashboard, 
-  Mic, 
+  MessageSquare,
+  Briefcase,
+  Users,
   History, 
   BarChart2, 
   User as UserIcon, 
@@ -15,7 +18,8 @@ import {
   LogOut,
   ChevronDown,
   Menu,
-  X
+  X,
+  BookOpen
 } from "lucide-react";
 
 export default function DashboardLayout({
@@ -28,14 +32,23 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [checkingProfile, setCheckingProfile] = useState(true);
 
   useEffect(() => {
     if (!loading && !user) {
       router.push("/");
+    } else if (user) {
+      getUserProfile(user.uid).then(profile => {
+        if (!profile?.cefrLevel && pathname !== "/dashboard/placement") {
+          router.push("/dashboard/placement");
+        } else {
+          setCheckingProfile(false);
+        }
+      });
     }
-  }, [user, loading, router]);
+  }, [user, loading, router, pathname]);
 
-  if (loading || !user) {
+  if (loading || !user || checkingProfile) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950">
         <div className="animate-pulse flex flex-col items-center">
@@ -52,7 +65,10 @@ export default function DashboardLayout({
 
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Practice", href: "/dashboard/practice", icon: Mic },
+    { name: "Casual", href: "/dashboard/casual", icon: MessageSquare },
+    { name: "Interview", href: "/dashboard/interview", icon: Briefcase },
+    { name: "Role Play", href: "/dashboard/roleplay", icon: Users },
+    { name: "Vocab Bank", href: "/dashboard/vocab", icon: BookOpen },
     { name: "History", href: "/dashboard/history", icon: History },
     { name: "Feedback", href: "/dashboard/feedback", icon: BarChart2 },
     { name: "Profile", href: "/dashboard/profile", icon: UserIcon },

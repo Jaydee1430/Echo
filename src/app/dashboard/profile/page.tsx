@@ -41,8 +41,8 @@ export default function ProfilePage() {
   if (!user) return null;
 
   return (
-    <div className="animate-fade-in text-slate-100 max-w-4xl mx-auto">
-      <div className="mb-8">
+    <div className="text-slate-100 max-w-4xl mx-auto">
+      <div className="mb-8 animate-fade-in-up opacity-0 [animation-delay:150ms]">
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
           <User className="w-8 h-8 text-purple-500" />
           My Profile
@@ -53,7 +53,7 @@ export default function ProfilePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         
         {/* Left Column: Avatar & Basic Info */}
-        <div className="md:col-span-1 space-y-6">
+        <div className="md:col-span-1 space-y-6 animate-fade-in-up opacity-0 [animation-delay:300ms]">
           <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-6 flex flex-col items-center text-center">
             <div className="relative mb-6">
               <div className="w-32 h-32 rounded-full bg-purple-900/30 border-4 border-[#0A0B14] shadow-[0_0_0_2px_rgba(147,51,234,0.3)] flex items-center justify-center text-4xl font-bold text-purple-300 overflow-hidden">
@@ -78,7 +78,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Right Column: Edit Form & Goals */}
-        <div className="md:col-span-2 space-y-6">
+        <div className="md:col-span-2 space-y-6 animate-fade-in-up opacity-0 [animation-delay:450ms]">
           <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-8">
             <h3 className="text-lg font-bold mb-6 border-b border-slate-800/60 pb-4">Personal Information</h3>
             

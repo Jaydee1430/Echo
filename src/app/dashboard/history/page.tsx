@@ -24,8 +24,8 @@ export default function HistoryPage() {
   if (!user) return null;
 
   return (
-    <div className="animate-fade-in text-slate-100 max-w-5xl mx-auto">
-      <div className="mb-8">
+    <div className="text-slate-100 max-w-5xl mx-auto">
+      <div className="mb-8 animate-fade-in-up opacity-0 [animation-delay:150ms]">
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
           <History className="w-8 h-8 text-purple-500" />
           Conversation History
@@ -33,7 +33,7 @@ export default function HistoryPage() {
         <p className="text-slate-400">Review your past practice sessions and track your progress over time.</p>
       </div>
 
-      <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-2 sm:p-6 shadow-sm">
+      <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-2 sm:p-6 shadow-sm animate-fade-in-up opacity-0 [animation-delay:300ms]">
         <div className="space-y-4">
           {loading ? (
             <p className="p-4 text-slate-500 text-center">Loading sessions...</p>

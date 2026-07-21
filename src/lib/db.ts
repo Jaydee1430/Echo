@@ -6,17 +6,12 @@ export interface SessionData {
   userId: string;
   mode: string;
   jobRole?: string | null;
+  scenario?: string | null;
   durationMins: number;
   avgGrammar: number;
   avgFluency: number;
   messages: any[];
   createdAt: any;
-}
-
-export interface UserProfile {
-  displayName: string;
-  englishLevel: string;
-  dailyGoalMins: string;
 }
 
 export interface UserSettings {
@@ -32,6 +27,9 @@ export async function saveSession(session: Omit<SessionData, "id" | "createdAt">
     ...session,
     createdAt: serverTimestamp()
   });
+
+  // Automatically update the user's streak
+  await updateUserStreak(session.userId);
 }
 
 export async function getUserSessions(userId: string): Promise<SessionData[]> {
@@ -53,6 +51,15 @@ export async function getUserSessions(userId: string): Promise<SessionData[]> {
   return sessions.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
+export interface UserProfile {
+  displayName: string;
+  englishLevel?: string; // Legacy
+  cefrLevel?: string;
+  dailyGoalMins?: string;
+  streak?: number;
+  lastPracticeDate?: string; // YYYY-MM-DD
+}
+
 // Profile Management
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   const ref = doc(db, "profiles", userId);
@@ -60,9 +67,40 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   return snap.exists() ? (snap.data() as UserProfile) : null;
 }
 
-export async function saveUserProfile(userId: string, data: UserProfile) {
+export async function saveUserProfile(userId: string, data: Partial<UserProfile>) {
   const ref = doc(db, "profiles", userId);
   await setDoc(ref, data, { merge: true });
+}
+
+export async function updateUserStreak(userId: string) {
+  const profile = await getUserProfile(userId);
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0]; // YYYY-MM-DD
+  
+  const currentStreak = profile?.streak || 0;
+  const lastPractice = profile?.lastPracticeDate;
+
+  if (lastPractice === todayStr) {
+    // Already practiced today, streak is unchanged
+    return currentStreak;
+  }
+
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+  let newStreak = 1;
+  if (lastPractice === yesterdayStr) {
+    // Continued streak
+    newStreak = currentStreak + 1;
+  }
+
+  await saveUserProfile(userId, {
+    streak: newStreak,
+    lastPracticeDate: todayStr
+  });
+
+  return newStreak;
 }
 
 // Settings Management
