@@ -33,7 +33,7 @@ export function useSpeech() {
         let currentFinal = "";
         let currentInterim = "";
 
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
+        for (let i = 0; i < event.results.length; ++i) {
           if (event.results[i].isFinal) {
             currentFinal += event.results[i][0].transcript + " ";
           } else {
@@ -41,18 +41,15 @@ export function useSpeech() {
           }
         }
         
-        if (currentFinal) {
-          setFinalTranscript((prev) => prev + currentFinal);
-        }
+        setFinalTranscript(currentFinal);
         setInterimTranscript(currentInterim);
       };
 
       recog.onerror = (event: any) => {
         console.error("Speech recognition error:", event.error);
-        if (event.error !== "no-speech") {
+        if (event.error !== "no-speech" && event.error !== "aborted") {
           setError(`Error: ${event.error}`);
         }
-        // Don't auto-stop on no-speech
       };
 
       recog.onend = () => {
@@ -95,11 +92,18 @@ export function useSpeech() {
     }
   }, [recognition, isListening]);
 
+  const resetTranscript = useCallback(() => {
+    setFinalTranscript("");
+    setInterimTranscript("");
+    setError(null);
+  }, []);
+
   return {
     isListening,
     transcript: finalTranscript + interimTranscript,
     error,
     startListening,
-    stopListening
+    stopListening,
+    resetTranscript
   };
 }

@@ -83,13 +83,13 @@ export async function POST(req: Request) {
     const token = userId || req.headers.get("x-forwarded-for") || "anonymous";
     
     try {
-      await dailyLimiter.check(30, token); // Max 30 requests per day
+      await dailyLimiter.check(100, token); // Max 100 requests per day
     } catch {
-      return NextResponse.json({ error: "Daily limit reached. You can only send 30 messages per day on the free tier." }, { status: 429 });
+      return NextResponse.json({ error: "Daily limit reached. You can only send 100 messages per day on the free tier." }, { status: 429 });
     }
 
     try {
-      await shortLimiter.check(10, token); // Max 10 requests per 5 minutes
+      await shortLimiter.check(30, token); // Max 30 requests per 5 minutes
     } catch {
       return NextResponse.json({ error: "You are sending messages too fast. Please wait a few minutes before continuing." }, { status: 429 });
     }

@@ -33,13 +33,13 @@ interface Message {
 export default function CasualPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const { isListening, transcript, error: speechError, startListening, stopListening } = useSpeech();
+  const { isListening, transcript, error: speechError, startListening, stopListening, resetTranscript } = useSpeech();
   
   const [messages, setMessages] = useState<Message[]>([]);
   const [isStarted, setIsStarted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -101,7 +101,8 @@ export default function CasualPage() {
     stopListening();
     if (!transcript.trim()) return;
 
-    const userMessage: Message = { role: "user", text: transcript };
+    const userMessage: Message = { role: "user", text: transcript.trim() };
+    resetTranscript();
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setIsProcessing(true);
