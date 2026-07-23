@@ -26,7 +26,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Text parameter is required." }, { status: 400 });
     }
 
-    const cleanText = text.trim().slice(0, 1000);
+    const cleanText = text
+      .replace(/[*_#`~[\]()]/g, "")
+      .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 1000);
+
+    if (!cleanText) {
+      return NextResponse.json({ error: "Text parameter empty after sanitization." }, { status: 400 });
+    }
 
     // 3. Generate natural female audio using google-tts-api
     const results = await googleTTS.getAllAudioBase64(cleanText, {

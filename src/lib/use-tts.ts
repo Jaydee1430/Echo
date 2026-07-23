@@ -17,11 +17,19 @@ export function useTTS() {
 
     if (!text || !text.trim()) return;
 
+    const sanitizedText = text
+      .replace(/[*_#`~[\]()]/g, "")
+      .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!sanitizedText) return;
+
     try {
       const res = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text: sanitizedText }),
       });
 
       if (!res.ok) {
@@ -38,13 +46,16 @@ export function useTTS() {
         currentAudioRef.current = null;
       };
 
-      await audio.play();
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        await playPromise;
+      }
     } catch (err) {
-      console.warn("Server TTS failed, falling back to browser female voice:", err);
+      console.warn("Server TTS failed or blocked by browser, falling back to browser female voice:", err);
       
       // Fallback to browser SpeechSynthesis with natural female voice
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        const utterance = new SpeechSynthesisUtterance(text);
+        const utterance = new SpeechSynthesisUtterance(sanitizedText);
         utterance.rate = 0.95;
 
         const voices = window.speechSynthesis.getVoices();

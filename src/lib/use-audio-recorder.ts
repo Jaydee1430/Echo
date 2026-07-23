@@ -62,6 +62,12 @@ export function useAudioRecorder() {
         // Clean up media tracks
         mediaRecorder.stream.getTracks().forEach((track) => track.stop());
 
+        if (audioBlob.size < 1500) {
+          setError("No speech recorded. Please hold the button and speak into your microphone.");
+          resolve(null);
+          return;
+        }
+
         const reader = new FileReader();
         reader.onloadend = () => {
           const result = reader.result as string;

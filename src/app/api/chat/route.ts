@@ -125,7 +125,7 @@ export async function POST(req: Request) {
                   }
                 },
                 {
-                  text: "Listen to the audio carefully and transcribe what was spoken word-for-word into English. Return ONLY the transcribed text without extra formatting."
+                  text: "You are a strict Audio Speech-to-Text Transcriber. Transcribe ONLY the exact spoken English words from the audio. DO NOT answer the user, DO NOT reply to the user, DO NOT act as an AI assistant, and DO NOT output timestamps, timer prompts, or meta-comments. If no clear human speech is heard (e.g. silence, noise, background clicks, or breathing), return EXACTLY the single word: NO_SPEECH."
                 }
               ]
             }
@@ -142,7 +142,7 @@ export async function POST(req: Request) {
               role: "user",
               parts: [
                 { inlineData: { mimeType: mimeType, data: audioBase64 } },
-                { text: "Transcribe what was spoken in this audio word-for-word into English." }
+                { text: "Transcribe what was spoken in this audio word-for-word. If no clear speech, return NO_SPEECH." }
               ]
             }
           ]
@@ -151,8 +151,19 @@ export async function POST(req: Request) {
       }
     }
 
-    if (!finalTranscript) {
-      return NextResponse.json({ error: "Could not transcribe audio speech." }, { status: 400 });
+    // Handle empty or NO_SPEECH audio recordings gracefully
+    if (!finalTranscript || finalTranscript.toUpperCase().includes("NO_SPEECH") || finalTranscript.trim() === "0:00") {
+      return NextResponse.json({
+        userTranscript: "(No speech detected)",
+        aiResponse: "I couldn't hear you clearly! Please tap the microphone and speak your response out loud.",
+        feedback: {
+          grammarCorrections: [],
+          improvedVersion: "Speak clearly into the microphone.",
+          vocabulary: [],
+          focusArea: "Ensure your microphone is close and speak clearly.",
+          scores: { grammar: 10, fluency: 10 }
+        }
+      });
     }
 
     let cefrLevel = clientCefrLevel;
