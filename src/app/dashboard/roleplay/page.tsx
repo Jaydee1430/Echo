@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { useSpeech } from "@/lib/use-speech";
+import { useAudioRecorder } from "@/lib/use-audio-recorder";
+import { useTTS } from "@/lib/use-tts";
 import { saveSession } from "@/lib/db";
 import { useRouter } from "next/navigation";
 import { SCENARIOS, RolePlayScenario } from "@/lib/scenarios";
@@ -33,7 +34,8 @@ interface Message {
 export default function RoleplayPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const { isListening, transcript, error: speechError, startListening, stopListening } = useSpeech();
+  const { isRecording: isListening, error: speechError, startRecording, stopRecording } = useAudioRecorder();
+  const { speakText, stopSpeaking } = useTTS();
   
   const [messages, setMessages] = useState<Message[]>([]);
   const [isStarted, setIsStarted] = useState(false);
@@ -46,60 +48,44 @@ export default function RoleplayPage() {
 
   useEffect(() => {
     return () => {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopSpeaking();
     };
-  }, []);
-
-  const speakText = (text: string) => {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "en-US";
-      utterance.rate = 0.9;
-      
-      const voices = window.speechSynthesis.getVoices();
-      const preferredVoice = voices.find(v => v.lang === 'en-US' && v.name.includes('Female')) 
-        || voices.find(v => v.lang === 'en-US' && v.name.includes('Google')) 
-        || voices.find(v => v.lang === 'en-US');
-      
-      if (preferredVoice) utterance.voice = preferredVoice;
-      window.speechSynthesis.speak(utterance);
-    }
-  };
+  }, [stopSpeaking]);
 
   useEffect(() => {
     if (isStarted && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, transcript, isStarted]);
+  }, [messages, isListening, isStarted]);
 
   const handleStart = (scenario: RolePlayScenario) => {
     setSelectedScenario(scenario);
-    setIsStarted(true);
-    // Kick off the conversation
     const initialText = scenario.aiFirstMessage;
+    
+    setIsStarted(true);
     setMessages([{ role: "model", text: initialText }]);
     speakText(initialText);
   };
 
   const handleStopAndSend = async () => {
-    stopListening();
-    if (!transcript.trim() || !selectedScenario) return;
+    if (!selectedScenario) return;
 
-    const userMessage: Message = { role: "user", text: transcript };
-    const newMessages = [...messages, userMessage];
-    setMessages(newMessages);
     setIsProcessing(true);
     setError(null);
+
+    const base64Audio = await stopRecording();
+    if (!base64Audio) {
+      setIsProcessing(false);
+      return;
+    }
 
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          transcript: userMessage.text,
+          audioBase64: base64Audio,
+          mimeType: "audio/webm",
           mode: "Role Play",
           scenario: selectedScenario.systemInstruction,
           history: messages.map(m => ({ role: m.role, text: m.text })),
@@ -117,13 +103,15 @@ export default function RoleplayPage() {
       }
 
       const data = await res.json();
+      const userTranscript = data.userTranscript || "Audio message";
+      const userMessage: Message = { role: "user", text: userTranscript };
       const aiMessage: Message = {
         role: "model",
         text: data.aiResponse,
         feedback: data.feedback
       };
 
-      setMessages([...newMessages, aiMessage]);
+      setMessages(prev => [...prev, userMessage, aiMessage]);
       speakText(data.aiResponse);
 
     } catch (err: any) {
@@ -343,7 +331,7 @@ export default function RoleplayPage() {
                       <span className="w-1.5 h-1.5 bg-white rounded-full animate-bounce [animation-delay:-0.15s]"></span>
                       <span className="w-1.5 h-1.5 bg-white rounded-full animate-bounce"></span>
                     </span>
-                    {transcript || "Listening..."}
+                    { "Recording audio..."}
                   </p>
                 </div>
               </div>
@@ -382,7 +370,7 @@ export default function RoleplayPage() {
               <div className="flex items-center justify-between w-full max-w-sm">
                 <div className="w-20"></div>
                 <button
-                  onClick={startListening}
+                  onClick={startRecording}
                   disabled={!!speechError || isProcessing}
                   className="group relative flex items-center justify-center w-20 h-20 bg-purple-600 rounded-full hover:bg-purple-500 transition-colors shadow-[0_0_20px_rgba(147,51,234,0.4)] hover:shadow-[0_0_30px_rgba(147,51,234,0.6)] disabled:opacity-50 disabled:cursor-not-allowed mx-auto"
                 >

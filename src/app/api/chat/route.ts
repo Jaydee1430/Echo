@@ -1,13 +1,17 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { NextResponse } from "next/server";
 
-// We use the new official Google Gen AI SDK
+// We use the official Google Gen AI SDK
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 // Defining the strict JSON schema that Gemini must adhere to
 const feedbackSchema = {
   type: Type.OBJECT,
   properties: {
+    userTranscript: {
+      type: Type.STRING,
+      description: "The word-for-word accurate transcription of the user's turn."
+    },
     aiResponse: {
       type: Type.STRING,
       description: "A natural, conversational response to the user's latest message. Keep it friendly and concise to keep the conversation flowing."
@@ -60,8 +64,9 @@ const feedbackSchema = {
       required: ["grammarCorrections", "improvedVersion", "vocabulary", "focusArea", "scores"]
     }
   },
-  required: ["aiResponse", "feedback"]
+  required: ["userTranscript", "aiResponse", "feedback"]
 };
+
 import rateLimit from "@/lib/rate-limit";
 
 const dailyLimiter = rateLimit({
@@ -77,9 +82,9 @@ const shortLimiter = rateLimit({
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { transcript, mode, jobRole, scenario, history = [], userId, cefrLevel: clientCefrLevel } = body;
+    const { transcript, audioBase64, mimeType = "audio/webm", mode, jobRole, scenario, history = [], userId, cefrLevel: clientCefrLevel } = body;
 
-    // Rate limiting
+    // Rate limiting (shared for both STT and AI response turns)
     const token = userId || req.headers.get("x-forwarded-for") || "anonymous";
     
     try {
@@ -94,12 +99,60 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "You are sending messages too fast. Please wait a few minutes before continuing." }, { status: 429 });
     }
 
-    if (!transcript) {
-      return NextResponse.json({ error: "Missing transcript" }, { status: 400 });
+    if (!transcript && !audioBase64) {
+      return NextResponse.json({ error: "Missing transcript or audio data" }, { status: 400 });
     }
 
     if (!process.env.GEMINI_API_KEY) {
       return NextResponse.json({ error: "Missing GEMINI_API_KEY in environment variables." }, { status: 500 });
+    }
+
+    let finalTranscript = transcript || "";
+
+    // STEP 1: Speech-to-Text using Gemini 3.5 Flash Lite
+    if (audioBase64) {
+      try {
+        const sttResponse = await ai.models.generateContent({
+          model: "gemini-3.5-flash-lite",
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: mimeType,
+                    data: audioBase64
+                  }
+                },
+                {
+                  text: "Listen to the audio carefully and transcribe what was spoken word-for-word into English. Return ONLY the transcribed text without extra formatting."
+                }
+              ]
+            }
+          ]
+        });
+
+        finalTranscript = sttResponse.text?.trim() || "";
+      } catch (sttError: any) {
+        console.warn("Speech-to-text with gemini-3.5-flash-lite failed, falling back to gemini-2.5-flash-lite:", sttError);
+        const fallbackStt = await ai.models.generateContent({
+          model: "gemini-2.5-flash-lite",
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { inlineData: { mimeType: mimeType, data: audioBase64 } },
+                { text: "Transcribe what was spoken in this audio word-for-word into English." }
+              ]
+            }
+          ]
+        });
+        finalTranscript = fallbackStt.text?.trim() || "";
+      }
+    }
+
+    if (!finalTranscript) {
+      return NextResponse.json({ error: "Could not transcribe audio speech." }, { status: 400 });
     }
 
     let cefrLevel = clientCefrLevel;
@@ -140,19 +193,17 @@ You should frequently introduce topics such as:
 - Problem Solving & Hypotheticals (e.g., Winning $1 million, surviving on a deserted island, starting a business)
 Ask open-ended questions that force the user to express opinions, support them with reasons, and build spontaneity.`}
 
-
 Your goal is twofold:
-1. Respond naturally to their latest message to keep the conversation going. Act as the conversation partner.
-2. Analyze their latest message for grammar, fluency, and vocabulary, and provide structured feedback.`;
+1. Respond naturally to the user's transcribed message to keep the conversation going.
+2. Analyze their latest message for grammar, fluency, and vocabulary, and provide structured feedback. Include finalTranscript as userTranscript.`;
 
-    // Construct conversation history for Gemini
+    // STEP 2: Conversation response & feedback using Gemini 3.1 Flash Lite
     const contents = history.map((msg: any) => ({
       role: msg.role === "user" ? "user" : "model",
       parts: [{ text: msg.text }]
     }));
     
-    // Append the current turn
-    contents.push({ role: "user", parts: [{ text: transcript }] });
+    contents.push({ role: "user", parts: [{ text: finalTranscript }] });
 
     let response;
     try {
@@ -167,8 +218,7 @@ Your goal is twofold:
         }
       });
     } catch (apiError: any) {
-      // If the primary model hits a quota limit or fails, fallback to Lite
-      console.warn("Primary model failed, falling back to gemini-2.5-flash-lite:", apiError);
+      console.warn("Primary model gemini-3.1-flash-lite failed, falling back to gemini-2.5-flash-lite:", apiError);
       response = await ai.models.generateContent({
         model: "gemini-2.5-flash-lite",
         contents,
@@ -183,6 +233,7 @@ Your goal is twofold:
 
     const jsonText = response.text;
     const data = JSON.parse(jsonText || "{}");
+    data.userTranscript = data.userTranscript || finalTranscript;
 
     return NextResponse.json(data);
   } catch (error: any) {

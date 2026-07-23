@@ -10,7 +10,7 @@ export default function SettingsPage() {
   
   const [settings, setSettings] = useState<UserSettings>({
     theme: "dark",
-    aiVoice: "google-female",
+    aiVoice: "female-default",
     difficulty: "intermediate"
   });
   const [isSaving, setIsSaving] = useState(false);
@@ -18,7 +18,9 @@ export default function SettingsPage() {
   useEffect(() => {
     if (user) {
       getUserSettings(user.uid).then(data => {
-        if (data) setSettings(data);
+        if (data) {
+          setSettings(data);
+        }
       });
     }
   }, [user]);
@@ -42,7 +44,7 @@ export default function SettingsPage() {
   if (!user) return null;
 
   return (
-    <div className="text-slate-100 max-w-4xl mx-auto">
+    <div className="text-slate-100 max-w-4xl mx-auto pb-12">
       <div className="mb-8 animate-fade-in-up opacity-0 [animation-delay:150ms]">
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
           <Settings className="w-8 h-8 text-purple-500" />
@@ -59,13 +61,13 @@ export default function SettingsPage() {
             <h3 className="text-lg font-bold flex items-center gap-2">
               <Moon className="w-5 h-5 text-blue-400" /> Appearance
             </h3>
-            {isSaving && <span className="text-xs text-purple-400 animate-pulse">Saving...</span>}
+            {isSaving && <span className="text-xs text-purple-400 animate-pulse">Saving changes...</span>}
           </div>
           
           <div className="flex items-center justify-between">
             <div>
               <p className="font-semibold text-slate-200">Theme Preference</p>
-              <p className="text-sm text-slate-500">Echo is optimized for Dark Mode to reduce eye strain during late night practice.</p>
+              <p className="text-sm text-slate-500">Echo is optimized for Dark Mode to reduce eye strain during practice.</p>
             </div>
             <div className="bg-slate-900 border border-slate-800 rounded-lg p-1 flex">
               <button className="px-4 py-2 text-sm font-medium text-slate-500 cursor-not-allowed">Light</button>
@@ -74,31 +76,16 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* AI & Voice */}
+        {/* AI Preferences */}
         <div className="bg-[#0A0B14] border border-slate-800/60 rounded-3xl p-8 animate-fade-in-up opacity-0 [animation-delay:450ms]">
-          <h3 className="text-lg font-bold mb-6 border-b border-slate-800/60 pb-4 flex items-center gap-2">
-            <Mic className="w-5 h-5 text-green-400" /> AI Coach Preferences
-          </h3>
+          <div className="flex justify-between items-center mb-6 border-b border-slate-800/60 pb-4">
+            <h3 className="text-lg font-bold flex items-center gap-2">
+              <Mic className="w-5 h-5 text-green-400" /> AI Coach Preferences
+            </h3>
+            {isSaving && <span className="text-xs text-purple-400 animate-pulse">Saving changes...</span>}
+          </div>
           
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <p className="font-semibold text-slate-200">AI Voice Model</p>
-                <p className="text-sm text-slate-500">Choose the voice the AI uses to speak back to you.</p>
-              </div>
-              <select 
-                value={settings.aiVoice}
-                onChange={(e) => handleChange("aiVoice", e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-purple-500 w-full sm:w-48 appearance-none"
-              >
-                <option value="google-female">Standard Female (US)</option>
-                <option value="google-male">Standard Male (US)</option>
-                <option value="google-uk">British English</option>
-              </select>
-            </div>
-
-            <div className="w-full h-px bg-slate-800/50"></div>
-
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <p className="font-semibold text-slate-200">Grading Strictness</p>
@@ -107,7 +94,7 @@ export default function SettingsPage() {
               <select 
                 value={settings.difficulty}
                 onChange={(e) => handleChange("difficulty", e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-purple-500 w-full sm:w-48 appearance-none"
+                className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-purple-500 w-full sm:w-48"
               >
                 <option value="lenient">Lenient (Beginner)</option>
                 <option value="intermediate">Balanced (Intermediate)</option>
