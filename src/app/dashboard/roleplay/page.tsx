@@ -35,7 +35,7 @@ export default function RoleplayPage() {
   const { user } = useAuth();
   const router = useRouter();
   const { isRecording: isListening, error: speechError, startRecording, stopRecording } = useAudioRecorder();
-  const { speakText, stopSpeaking } = useTTS();
+  const { speakText, stopSpeaking, unlockAudio } = useTTS();
   
   const [messages, setMessages] = useState<Message[]>([]);
   const [isStarted, setIsStarted] = useState(false);
@@ -370,7 +370,7 @@ export default function RoleplayPage() {
               <div className="flex items-center justify-between w-full max-w-sm">
                 <div className="w-20"></div>
                 <button
-                  onClick={startRecording}
+                  onClick={() => { unlockAudio(); startRecording(); }}
                   disabled={!!speechError || isProcessing}
                   className="group relative flex items-center justify-center w-20 h-20 bg-purple-600 rounded-full hover:bg-purple-500 transition-colors shadow-[0_0_20px_rgba(147,51,234,0.4)] hover:shadow-[0_0_30px_rgba(147,51,234,0.6)] disabled:opacity-50 disabled:cursor-not-allowed mx-auto"
                 >
@@ -389,7 +389,7 @@ export default function RoleplayPage() {
               </div>
             ) : (
               <button
-                onClick={handleStopAndSend}
+                onClick={() => { unlockAudio(); handleStopAndSend(); }}
                 className="group relative flex items-center justify-center w-20 h-20 bg-rose-600 rounded-full hover:bg-rose-500 transition-colors shadow-[0_0_20px_rgba(225,29,72,0.4)] animate-pulse"
               >
                 <div className="absolute inset-0 rounded-full border-4 border-rose-400/50 animate-ping"></div>
