@@ -14,7 +14,7 @@ const feedbackSchema = {
     },
     aiResponse: {
       type: Type.STRING,
-      description: "A natural, conversational response to the user's latest message. Keep it friendly and concise to keep the conversation flowing."
+      description: "Your spoken response to the user. MUST BE STRUCTURED AS FOLLOWS: If the user made any grammar, vocabulary, or phrasing mistakes in their latest turn, start IMMEDIATELY with a brief, encouraging correction (e.g. 'Quick tip: instead of [mistake], you can say [correction]!'). If their grammar was perfect, start with brief positive reinforcement. THEN, continue seamlessly with your natural conversational reply or follow-up question."
     },
     feedback: {
       type: Type.OBJECT,
@@ -84,8 +84,16 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { transcript, audioBase64, mimeType = "audio/webm", mode, jobRole, scenario, history = [], userId, cefrLevel: clientCefrLevel } = body;
 
-    // Rate limiting (shared for both STT and AI response turns)
-    const token = userId || req.headers.get("x-forwarded-for") || "anonymous";
+    // Secure client IP extraction (resilient against X-Forwarded-For header spoofing)
+    const rawForwarded = req.headers.get("x-forwarded-for");
+    const clientIp = 
+      req.headers.get("x-real-ip") ||
+      req.headers.get("cf-connecting-ip") ||
+      (rawForwarded ? rawForwarded.split(",").pop()?.trim() : null) ||
+      "127.0.0.1";
+
+    // Bind rate limit to client IP (prevents bypass via custom userId or spoofed headers)
+    const token = clientIp;
     
     try {
       await dailyLimiter.check(100, token); // Max 100 requests per day
@@ -204,8 +212,13 @@ You should frequently introduce topics such as:
 - Problem Solving & Hypotheticals (e.g., Winning $1 million, surviving on a deserted island, starting a business)
 Ask open-ended questions that force the user to express opinions, support them with reasons, and build spontaneity.`}
 
+RESPONSE FORMATTING RULE (CRITICAL):
+Your spoken response ('aiResponse') MUST always follow this 2-part structure:
+1. CORRECTION FIRST: If the user made any grammar, vocabulary, or phrasing errors in their latest message, begin your response IMMEDIATELY with a short, friendly correction/tip (e.g., "Quick tip: instead of 'I goes', you can say 'I go'!"). If there were no errors, give a quick word of encouragement (e.g., "Great phrasing!").
+2. CONVERSATION REPLY SECOND: Immediately follow up with your natural response, commentary, or next question to keep the conversation flowing seamlessly.
+
 Your goal is twofold:
-1. Respond naturally to the user's transcribed message to keep the conversation going.
+1. Deliver the correction/tip first, then respond naturally to keep the conversation going.
 2. Analyze their latest message for grammar, fluency, and vocabulary, and provide structured feedback. Include finalTranscript as userTranscript.`;
 
     // STEP 2: Conversation response & feedback using Gemini 3.1 Flash Lite
