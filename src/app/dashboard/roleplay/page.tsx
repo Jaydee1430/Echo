@@ -73,8 +73,8 @@ export default function RoleplayPage() {
     setIsProcessing(true);
     setError(null);
 
-    const base64Audio = await stopRecording();
-    if (!base64Audio) {
+    const recordedResult = await stopRecording();
+    if (!recordedResult || !recordedResult.audioBase64) {
       setIsProcessing(false);
       return;
     }
@@ -84,8 +84,8 @@ export default function RoleplayPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          audioBase64: base64Audio,
-          mimeType: "audio/webm",
+          audioBase64: recordedResult.audioBase64,
+          mimeType: recordedResult.mimeType || "audio/webm",
           mode: "Role Play",
           scenario: selectedScenario.systemInstruction,
           history: messages.map(m => ({ role: m.role, text: m.text })),

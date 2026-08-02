@@ -2,6 +2,11 @@
 
 import { useState, useRef, useCallback } from "react";
 
+export interface RecordedAudioResult {
+  audioBase64: string;
+  mimeType: string;
+}
+
 export function useAudioRecorder() {
   const [isRecording, setIsRecording] = useState(false);
   const [audioBase64, setAudioBase64] = useState<string | null>(null);
@@ -44,7 +49,7 @@ export function useAudioRecorder() {
     }
   }, []);
 
-  const stopRecording = useCallback((): Promise<string | null> => {
+  const stopRecording = useCallback((): Promise<RecordedAudioResult | null> => {
     return new Promise((resolve) => {
       const mediaRecorder = mediaRecorderRef.current;
 
@@ -73,7 +78,7 @@ export function useAudioRecorder() {
           const result = reader.result as string;
           const base64Data = result.split(",")[1];
           setAudioBase64(base64Data);
-          resolve(base64Data);
+          resolve({ audioBase64: base64Data, mimeType });
         };
         reader.onerror = () => {
           setError("Failed to process recorded audio.");

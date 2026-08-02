@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { NextResponse } from "next/server";
+import { getUserProfile } from "@/lib/db";
 
 // We use the official Google Gen AI SDK
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -14,7 +15,7 @@ const feedbackSchema = {
     },
     aiResponse: {
       type: Type.STRING,
-      description: "Your spoken response to the user. MUST BE STRUCTURED AS FOLLOWS: If the user made any grammar, vocabulary, or phrasing mistakes in their latest turn, start IMMEDIATELY with a brief, encouraging correction (e.g. 'Quick tip: instead of [mistake], you can say [correction]!'). If their grammar was perfect, start with brief positive reinforcement. THEN, continue seamlessly with your natural conversational reply or follow-up question."
+      description: "Your natural, spoken conversational reply to the user. React to their message and ask the next engaging follow-up question. Do NOT include meta-commentary or repeat the feedback breakdown here."
     },
     feedback: {
       type: Type.OBJECT,
@@ -117,11 +118,11 @@ export async function POST(req: Request) {
 
     let finalTranscript = transcript || "";
 
-    // STEP 1: Speech-to-Text using Gemini 3.5 Flash Lite
+    // STEP 1: Speech-to-Text using Gemini 2.5 Flash
     if (audioBase64) {
       try {
         const sttResponse = await ai.models.generateContent({
-          model: "gemini-3.5-flash-lite",
+          model: "gemini-2.5-flash",
           contents: [
             {
               role: "user",
@@ -142,9 +143,9 @@ export async function POST(req: Request) {
 
         finalTranscript = sttResponse.text?.trim() || "";
       } catch (sttError: any) {
-        console.warn("Speech-to-text with gemini-3.5-flash-lite failed, falling back to gemini-2.5-flash-lite:", sttError);
+        console.warn("Speech-to-text with gemini-2.5-flash failed, falling back to gemini-2.0-flash:", sttError);
         const fallbackStt = await ai.models.generateContent({
-          model: "gemini-2.5-flash-lite",
+          model: "gemini-2.0-flash",
           contents: [
             {
               role: "user",
@@ -177,7 +178,6 @@ export async function POST(req: Request) {
     let cefrLevel = clientCefrLevel;
     if (!cefrLevel && userId) {
       try {
-        const { getUserProfile } = await import("@/lib/db");
         const profile = await getUserProfile(userId);
         if (profile?.cefrLevel) {
           cefrLevel = profile.cefrLevel;
@@ -204,7 +204,7 @@ ${cefrPrompt}
 ${mode === "Role Play" && scenario
   ? `The user wants to roleplay the following scenario: "${scenario}". You must stay strictly in character and act out this scenario with the user. Keep your responses natural and engaging.`
   : mode === "Job Interview" && jobRole 
-  ? `The user is interviewing for the role of: ${jobRole}. You are the hiring manager/interviewer. Ask relevant, challenging interview questions one by one based on their answers.` 
+  ? `The user is interviewing for the role of: ${jobRole}. You are the hiring manager/interviewer. React professionally to their answer and ask relevant, realistic follow-up interview questions one by one based on their answers.` 
   : `You are having a casual conversation with the user. DO NOT just ask basic preference questions. Instead, steer the conversation to be highly engaging, thought-provoking, and dynamic. 
 You should frequently introduce topics such as:
 - Current Events & Technology (e.g., Space exploration, environmental issues, AI)
@@ -212,16 +212,11 @@ You should frequently introduce topics such as:
 - Problem Solving & Hypotheticals (e.g., Winning $1 million, surviving on a deserted island, starting a business)
 Ask open-ended questions that force the user to express opinions, support them with reasons, and build spontaneity.`}
 
-RESPONSE FORMATTING RULE (CRITICAL):
-Your spoken response ('aiResponse') MUST always follow this 2-part structure:
-1. CORRECTION FIRST: If the user made any grammar, vocabulary, or phrasing errors in their latest message, begin your response IMMEDIATELY with a short, friendly correction/tip (e.g., "Quick tip: instead of 'I goes', you can say 'I go'!"). If there were no errors, give a quick word of encouragement (e.g., "Great phrasing!").
-2. CONVERSATION REPLY SECOND: Immediately follow up with your natural response, commentary, or next question to keep the conversation flowing seamlessly.
+Your goal is:
+1. Deliver a natural conversational reply and ask your next follow-up question in 'aiResponse' to keep the interaction flowing seamlessly.
+2. Analyze their latest message for grammar, fluency, and vocabulary in the structured 'feedback' object. Set 'userTranscript' to finalTranscript.`;
 
-Your goal is twofold:
-1. Deliver the correction/tip first, then respond naturally to keep the conversation going.
-2. Analyze their latest message for grammar, fluency, and vocabulary, and provide structured feedback. Include finalTranscript as userTranscript.`;
-
-    // STEP 2: Conversation response & feedback using Gemini 3.1 Flash Lite
+    // STEP 2: Conversation response & feedback using Gemini 2.5 Flash
     const contents = history.map((msg: any) => ({
       role: msg.role === "user" ? "user" : "model",
       parts: [{ text: msg.text }]
@@ -232,7 +227,7 @@ Your goal is twofold:
     let response;
     try {
       response = await ai.models.generateContent({
-        model: "gemini-3.1-flash-lite",
+        model: "gemini-2.5-flash",
         contents,
         config: {
           systemInstruction: systemPrompt,
@@ -242,9 +237,9 @@ Your goal is twofold:
         }
       });
     } catch (apiError: any) {
-      console.warn("Primary model gemini-3.1-flash-lite failed, falling back to gemini-2.5-flash-lite:", apiError);
+      console.warn("Primary model gemini-2.5-flash failed, falling back to gemini-2.0-flash:", apiError);
       response = await ai.models.generateContent({
-        model: "gemini-2.5-flash-lite",
+        model: "gemini-2.0-flash",
         contents,
         config: {
           systemInstruction: systemPrompt,
