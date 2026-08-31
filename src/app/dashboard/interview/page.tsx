@@ -6,6 +6,7 @@ import { useAudioRecorder } from "@/lib/use-audio-recorder";
 import { useTTS } from "@/lib/use-tts";
 import { saveSession } from "@/lib/db";
 import { useRouter } from "next/navigation";
+import { authenticatedJsonFetch } from "@/lib/authenticated-fetch";
 import { 
   Mic, 
   Square, 
@@ -76,17 +77,12 @@ export default function InterviewPage() {
     }
 
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await authenticatedJsonFetch("/api/chat", {
           audioBase64: recordedResult.audioBase64,
           mimeType: recordedResult.mimeType || "audio/webm",
           mode: "Job Interview",
           jobRole,
           history: messages.map(m => ({ role: m.role, text: m.text })),
-          userId: user?.uid
-        }),
       });
 
       if (!res.ok) {

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:security": "node --experimental-strip-types --test tests/security/*.test.ts"
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",
@@ -14,9 +15,9 @@
     "clsx": "^2.1.1",
     "edge-tts-node": "^1.5.7",
     "firebase": "^11.3.1",
+    "firebase-admin": "^14.3.0",
     "framer-motion": "^12.4.7",
     "google-tts-api": "^2.0.2",
-    "lru-cache": "^11.5.2",
     "lucide-react": "^0.475.0",
     "next": "^15.5.20",
     "ogl": "^1.0.11",

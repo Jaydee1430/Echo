@@ -44,4 +44,20 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Security configuration
+
+Echo's AI and TTS Route Handlers always require a valid Firebase ID token. Configure these server-side values in the deployment platform before releasing:
+
+- `FIREBASE_ADMIN_CREDENTIALS`: the Firebase service-account JSON, stored as a server-only secret.
+- `GEMINI_API_KEY`: the server-only Gemini API key.
+
+Firebase App Check is an optional anti-abuse layer. To enable it, configure both values below and redeploy:
+
+- `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`: the public reCAPTCHA Enterprise site key registered for the Echo web app in Firebase App Check.
+- `FIREBASE_APPCHECK_ENFORCEMENT=true`: requires a valid App Check token on the server. Keep this unset or set it to `false` when App Check is unavailable.
+
+When a site key is configured without server enforcement, the client sends App Check tokens when available, but signed-in users can continue if token generation fails. Enable enforcement only after verifying App Check metrics and production-domain registration. For local integration testing with enforcement enabled, configure a Firebase App Check debug token in the browser and register that token in Firebase.
+
+Distributed rate-limit counters are written by Firebase Admin to the private `rateLimits` collection. The checked-in Firestore rules intentionally grant clients no access to it. Add a Vercel WAF rate-limit rule for `/api/chat` and `/api/tts` as an outer denial-of-service layer; application-level limits remain enforced even without the WAF.
+
 

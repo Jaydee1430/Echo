@@ -6,6 +6,7 @@ import { useAudioRecorder } from "@/lib/use-audio-recorder";
 import { useTTS } from "@/lib/use-tts";
 import { saveSession } from "@/lib/db";
 import { CASUAL_TOPICS } from "@/lib/topics";
+import { authenticatedJsonFetch } from "@/lib/authenticated-fetch";
 import { useRouter } from "next/navigation";
 import { 
   Mic, 
@@ -91,16 +92,11 @@ export default function CasualPage() {
     }
 
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await authenticatedJsonFetch("/api/chat", {
           audioBase64: recordedResult.audioBase64,
           mimeType: recordedResult.mimeType || "audio/webm",
           mode: "Casual Conversation",
           history: messages.map(m => ({ role: m.role, text: m.text })),
-          userId: user?.uid
-        }),
       });
 
       if (!res.ok) {

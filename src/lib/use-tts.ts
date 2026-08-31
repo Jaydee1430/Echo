@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useEffect } from "react";
+import { authenticatedJsonFetch } from "@/lib/authenticated-fetch";
 
 export function useTTS() {
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -56,11 +57,7 @@ export function useTTS() {
     if (!sanitizedText) return;
 
     try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: sanitizedText }),
-      });
+      const res = await authenticatedJsonFetch("/api/tts", { text: sanitizedText });
 
       if (!res.ok) {
         throw new Error("TTS endpoint request failed");
