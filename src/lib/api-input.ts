@@ -25,7 +25,9 @@ const audioMimeTypeSchema = z
       allowedAudioMimeTypes.has(baseType) &&
       parameters.every((parameter) => /^codecs=[a-z0-9._-]+$/.test(parameter.trim()))
     );
-  }, "Unsupported audio MIME type.");
+  }, "Unsupported audio MIME type.")
+  // Gemini requires the fixed IANA type; codec parameters describe the browser recording only.
+  .transform((value) => value.split(";", 1)[0]);
 
 const audioBase64Schema = z
   .string()

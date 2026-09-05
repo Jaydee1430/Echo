@@ -13,6 +13,7 @@ import {
   parseJsonRequest,
 } from "@/lib/api-security";
 import { buildSystemPrompt, feedbackSchema, getScenarioInstruction } from "@/lib/chat-prompt";
+import { buildConversationContents } from "@/lib/conversation-content";
 import { getAdminFirestore } from "@/lib/firebase-admin";
 import {
   enforceRateLimits,
@@ -22,6 +23,9 @@ import {
 } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
+
+const PRIMARY_MODEL = "gemini-2.5-flash";
+const FALLBACK_MODEL = "gemini-2.5-flash-lite";
 
 const CHAT_RATE_LIMITS: readonly RateLimitRule[] = [
   { namespace: "chat-user-daily", scope: "user", limit: 100, windowMs: 24 * 60 * 60 * 1_000 },
@@ -34,6 +38,24 @@ function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("Gemini is not configured.");
   return new GoogleGenAI({ apiKey });
+}
+
+function safeErrorDetails(error: unknown): Record<string, string | number> {
+  if (!(error instanceof Error)) return { name: "UnknownError" };
+
+  const details: Record<string, string | number> = {
+    name: error.name,
+    // Provider error messages contain the actionable status but not request credentials.
+    message: error.message.slice(0, 1_000),
+  };
+  const providerError = error as Error & { code?: unknown; status?: unknown };
+  if (typeof providerError.code === "string" || typeof providerError.code === "number") {
+    details.code = providerError.code;
+  }
+  if (typeof providerError.status === "string" || typeof providerError.status === "number") {
+    details.status = providerError.status;
+  }
+  return details;
 }
 
 async function getCefrLevel(uid: string): Promise<string | null> {
@@ -49,7 +71,7 @@ async function transcribeAudio(ai: GoogleGenAI, request: ChatRequest): Promise<s
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: PRIMARY_MODEL,
       contents: [{
         role: "user",
         parts: [
@@ -59,10 +81,10 @@ async function transcribeAudio(ai: GoogleGenAI, request: ChatRequest): Promise<s
       }],
     });
     return response.text?.trim() ?? "";
-  } catch {
-    console.warn("Primary speech-to-text model failed; using fallback model.");
+  } catch (error) {
+    console.warn("Primary speech-to-text model failed; using fallback model.", safeErrorDetails(error));
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash",
+      model: FALLBACK_MODEL,
       contents: [{
         role: "user",
         parts: [
@@ -131,11 +153,7 @@ export async function POST(request: Request) {
     }
 
     const cefrLevel = await getCefrLevel(identity.uid);
-    const contents = body.history.map((message) => ({
-      role: message.role,
-      parts: [{ text: message.text }],
-    }));
-    contents.push({ role: "user", parts: [{ text: finalTranscript }] });
+    const contents = buildConversationContents(body.history, finalTranscript);
 
     const config = {
       systemInstruction: buildSystemPrompt(body, cefrLevel, scenarioInstruction),
@@ -146,10 +164,10 @@ export async function POST(request: Request) {
 
     let response;
     try {
-      response = await ai.models.generateContent({ model: "gemini-2.5-flash", contents, config });
-    } catch {
-      console.warn("Primary tutor model failed; using fallback model.");
-      response = await ai.models.generateContent({ model: "gemini-2.0-flash", contents, config });
+      response = await ai.models.generateContent({ model: PRIMARY_MODEL, contents, config });
+    } catch (error) {
+      console.warn("Primary tutor model failed; using fallback model.", safeErrorDetails(error));
+      response = await ai.models.generateContent({ model: FALLBACK_MODEL, contents, config });
     }
 
     const data = JSON.parse(response.text ?? "{}") as Record<string, unknown>;
@@ -159,7 +177,7 @@ export async function POST(request: Request) {
     const handled = securityErrorResponse(error);
     if (handled) return handled;
 
-    console.error("Chat endpoint failed.");
+    console.error("Chat endpoint failed.", safeErrorDetails(error));
     return NextResponse.json({ error: "Failed to generate an AI response." }, { status: 500 });
   }
 }

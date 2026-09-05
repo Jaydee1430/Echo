@@ -18,6 +18,7 @@ test("accepts a bounded casual audio request", () => {
   });
 
   assert.equal(result.success, true);
+  if (result.success) assert.equal(result.data.mimeType, "audio/webm");
 });
 
 test("rejects requests without transcript or audio", () => {
