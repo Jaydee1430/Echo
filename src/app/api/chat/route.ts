@@ -24,8 +24,9 @@ import {
 
 export const runtime = "nodejs";
 
-const PRIMARY_MODEL = "gemini-2.5-flash";
-const FALLBACK_MODEL = "gemini-2.5-flash-lite";
+// Server-side overrides let deployments respond to account-specific model retirements.
+const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite";
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.5-flash-lite";
 
 const CHAT_RATE_LIMITS: readonly RateLimitRule[] = [
   { namespace: "chat-user-daily", scope: "user", limit: 100, windowMs: 24 * 60 * 60 * 1_000 },

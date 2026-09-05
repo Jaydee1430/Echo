@@ -19,7 +19,7 @@ Echo is a modern AI-powered web application designed to help users improve their
 - **Frontend**: Next.js 16 (App Router), React 19, TypeScript
 - **Styling**: Tailwind CSS, shadcn/ui, Framer Motion
 - **Backend & Auth**: Firebase (Firestore, Auth, Storage)
-- **AI Integration**: Gemini 2.5 Pro (Text + JSON payload generation)
+- **AI Integration**: Gemini 3.1 Flash-Lite with Gemini 3.5 Flash-Lite fallback (audio transcription and structured tutor feedback)
 - **Hosting**: Vercel
 
 ## 🎯 Target Audience
@@ -50,6 +50,8 @@ Echo's AI and TTS Route Handlers always require a valid Firebase ID token. Confi
 
 - `FIREBASE_ADMIN_CREDENTIALS`: the Firebase service-account JSON, stored as a server-only secret.
 - `GEMINI_API_KEY`: the server-only Gemini API key.
+
+Chat uses `gemini-3.1-flash-lite` by default, with `gemini-3.5-flash-lite` as its fallback for both transcription and tutor replies. These replace the Gemini 2.5 models that Google rejects for new users. Optional server-only `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` variables can override those IDs; leave them unset to use the defaults. Choose models available to your API project that support audio input and structured output, and redeploy after changing them. The existing `generateContent` integration remains supported; an Interactions API migration is not required for this model update.
 
 Firebase App Check is an optional anti-abuse layer. To enable it, configure both values below and redeploy:
 
