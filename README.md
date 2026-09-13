@@ -28,22 +28,6 @@ Echo is a modern AI-powered web application designed to help users improve their
 - Job seekers preparing for interviews
 - Anyone wanting to build confidence in their spoken English
 
-## 🚀 Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
 ## Security configuration
 
 Echo's AI and TTS Route Handlers always require a valid Firebase ID token. Configure these server-side values in the deployment platform before releasing:
